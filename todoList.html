@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Interactive To-Do App</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #fbc2eb, #a6c1ee);
+      margin: 0;
+      padding: 40px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .todo-container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 600px;
+    }
+
+    h2 {
+      text-align: center;
+      color: #333;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input, button, select {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    .task {
+      display: flex;
+      flex-direction: column;
+      background: #f1f1f1;
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .task.completed {
+      text-decoration: line-through;
+      background: #d4edda;
+    }
+
+    .task-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .task-buttons button {
+      margin-left: 5px;
+      font-size: 14px;
+      padding: 5px 8px;
+    }
+
+    .task-time {
+      font-size: 13px;
+      color: #666;
+      margin-top: 5px;
+    }
+
+    .priority {
+      font-weight: bold;
+      margin-left: 10px;
+    }
+
+    .counter {
+      text-align: center;
+      margin-bottom: 15px;
+      font-size: 16px;
+    }
+
+    .sort-btn {
+      margin-top: -10px;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="todo-container">
+    <h2>📋 Interactive To-Do App</h2>
+    <div class="counter" id="counter">Total: 0 | Completed: 0</div>
+
+    <form id="todo-form">
+      <input type="text" id="task-input" placeholder="Enter task..." required />
+      <input type="date" id="date-input" />
+      <input type="time" id="time-input" />
+      <select id="priority-input">
+        <option value="">Priority</option>
+        <option value="🔴 High">🔴 High</option>
+        <option value="🟡 Medium">🟡 Medium</option>
+        <option value="🟢 Low">🟢 Low</option>
+      </select>
+      <button type="submit">Add Task</button>
+    </form>
+
+    <button class="sort-btn" onclick="sortTasks()">🔃 Sort by Date</button>
+    <div id="task-list"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('todo-form');
+    const taskInput = document.getElementById('task-input');
+    const dateInput = document.getElementById('date-input');
+    const timeInput = document.getElementById('time-input');
+    const priorityInput = document.getElementById('priority-input');
+    const taskList = document.getElementById('task-list');
+    const counter = document.getElementById('counter');
+
+    let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+
+    function updateCounter() {
+      const total = tasks.length;
+      const completed = tasks.filter(t => t.completed).length;
+      counter.textContent = `Total: ${total} | Completed: ${completed}`;
+    }
+
+    function saveTasks() {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function renderTasks() {
+      taskList.innerHTML = '';
+      tasks.forEach(task => {
+        createTask(task.text, task.date, task.time, task.priority, task.completed);
+      });
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const text = taskInput.value.trim();
+      const date = dateInput.value;
+      const time = timeInput.value;
+      const priority = priorityInput.value;
+
+      if (text) {
+        tasks.push({ text, date, time, priority, completed: false });
+        saveTasks();
+        renderTasks();
+        form.reset();
+        updateCounter();
+      }
+    });
+
+    function createTask(text, date, time, priority, completed = false) {
+      const taskDiv = document.createElement('div');
+      taskDiv.classList.add('task');
+      if (completed) taskDiv.classList.add('completed');
+
+      const taskHeader = document.createElement('div');
+      taskHeader.classList.add('task-header');
+
+      const taskTitle = document.createElement('span');
+      taskTitle.textContent = text;
+
+      if (priority) {
+        const pTag = document.createElement('span');
+        pTag.textContent = priority;
+        pTag.classList.add('priority');
+        taskTitle.appendChild(pTag);
+      }
+
+      const buttons = document.createElement('div');
+      buttons.classList.add('task-buttons');
+
+      const completeBtn = document.createElement('button');
+      completeBtn.textContent = '✔️';
+      completeBtn.onclick = () => {
+        taskDiv.classList.toggle('completed');
+        const index = Array.from(taskList.children).indexOf(taskDiv);
+        tasks[index].completed = !tasks[index].completed;
+        saveTasks();
+        updateCounter();
+      };
+
+      const editBtn = document.createElement('button');
+      editBtn.textContent = '✏️';
+      editBtn.onclick = () => {
+        const newText = prompt("Edit task:", text);
+        if (newText) {
+          taskTitle.childNodes[0].textContent = newText;
+          const index = Array.from(taskList.children).indexOf(taskDiv);
+          tasks[index].text = newText;
+          saveTasks();
+        }
+      };
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.textContent = '🗑️';
+      deleteBtn.onclick = () => {
+        const index = Array.from(taskList.children).indexOf(taskDiv);
+        tasks.splice(index, 1);
+        taskDiv.remove();
+        saveTasks();
+        updateCounter();
+      };
+
+      buttons.append(completeBtn, editBtn, deleteBtn);
+      taskHeader.append(taskTitle, buttons);
+
+      const taskTime = document.createElement('div');
+      taskTime.classList.add('task-time');
+      if (date || time) {
+        taskTime.textContent = `⏰ ${date} ${time}`;
+      }
+
+      taskDiv.append(taskHeader, taskTime);
+      taskList.appendChild(taskDiv);
+    }
+
+    function sortTasks() {
+      tasks.sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`));
+      saveTasks();
+      renderTasks();
+    }
+
+    // Initial rendering
+    renderTasks();
+    updateCounter();
+  </script>
+</body>
+</html>
